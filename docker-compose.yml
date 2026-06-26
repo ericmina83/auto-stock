@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: auto_stock
+    ports:
+      - '55432:5432'
+    volumes:
+      - auto_stock_pgdata:/var/lib/postgresql/data
+
+volumes:
+  auto_stock_pgdata:

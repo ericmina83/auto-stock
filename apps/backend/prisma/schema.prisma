@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Market {
+  TWSE
+  TPEX
+}
+
+model StockDailyMetric {
+  id              Int      @id @default(autoincrement())
+  date            DateTime @db.Date
+  market          Market
+  code            String
+  name            String
+  closePrice      Decimal? @db.Decimal(12, 4)
+  dividendYield   Decimal? @db.Decimal(12, 4)
+  dividendPerShare Decimal? @db.Decimal(12, 4)
+  peRatio         Decimal? @db.Decimal(12, 4)
+  pbRatio         Decimal? @db.Decimal(12, 4)
+  createdAt       DateTime @default(now())
+
+  @@unique([date, market, code])
+  @@index([date])
+}
+
+/** One disclosed/announced dividend distribution period for a stock in a given fiscal year. */
+model DividendEvent {
+  id            Int       @id @default(autoincrement())
+  market        Market
+  code          String
+  name          String
+  fiscalYear    Int
+  periodLabel   String
+  cashDividend  Decimal?  @db.Decimal(12, 4)
+  eventDate     DateTime? @db.Date
+  source        String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([market, code, fiscalYear, periodLabel])
+  @@index([market, code, fiscalYear])
+}
+
+model ScreenHit {
+  id          Int      @id @default(autoincrement())
+  date        DateTime @db.Date
+  screenKey   String
+  market      Market
+  code        String
+  name        String
+  metricValue Decimal  @db.Decimal(12, 4)
+  createdAt   DateTime @default(now())
+
+  @@unique([date, screenKey, market, code])
+  @@index([date, screenKey])
+}
+
+enum HoldingStatus {
+  ACTIVE
+  SOLD
+}
+
+model HoldingLot {
+  id        Int           @id @default(autoincrement())
+  market    Market
+  code      String
+  name      String
+  shares    Int
+  buyPrice  Decimal       @db.Decimal(12, 4)
+  buyDate   DateTime      @db.Date
+  status    HoldingStatus @default(ACTIVE)
+  sellPrice Decimal?      @db.Decimal(12, 4)
+  sellDate  DateTime?     @db.Date
+  createdAt DateTime      @default(now())
+
+  @@index([market, code, status])
+}

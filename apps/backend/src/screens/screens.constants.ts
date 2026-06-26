@@ -1,0 +1,1 @@
+export const SCREEN_STRATEGIES = Symbol('SCREEN_STRATEGIES');
