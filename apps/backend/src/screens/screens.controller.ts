@@ -10,6 +10,16 @@ export class ScreensController {
     return this.screensService.runOne(key);
   }
 
+  @Get('tags/latest')
+  latestTags() {
+    return this.screensService.getLatestTags();
+  }
+
+  @Get('recommendations')
+  recommendations() {
+    return this.screensService.getAllLatest();
+  }
+
   @Get(':key/latest')
   latest(@Param('key') key: string) {
     return this.screensService.getLatest(key);

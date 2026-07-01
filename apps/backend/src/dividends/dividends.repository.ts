@@ -49,6 +49,31 @@ export class DividendsRepository {
     );
   }
 
+  /** Sum of disclosed cash dividends per fiscal year for every stock, oldest year first. */
+  async findYearlyTotals(): Promise<
+    Map<string, { fiscalYear: number; total: number }[]>
+  > {
+    const grouped = await this.prisma.dividendEvent.groupBy({
+      by: ['market', 'code', 'fiscalYear'],
+      _sum: { cashDividend: true },
+    });
+
+    const byStock = new Map<string, { fiscalYear: number; total: number }[]>();
+    for (const row of grouped) {
+      const key = `${row.market}-${row.code}`;
+      const list = byStock.get(key) ?? [];
+      list.push({
+        fiscalYear: row.fiscalYear,
+        total: row._sum.cashDividend ? Number(row._sum.cashDividend) : 0,
+      });
+      byStock.set(key, list);
+    }
+    for (const list of byStock.values()) {
+      list.sort((a, b) => a.fiscalYear - b.fiscalYear);
+    }
+    return byStock;
+  }
+
   async findProgress(fiscalYear: number): Promise<DividendProgress[]> {
     const events = await this.prisma.dividendEvent.findMany({
       where: { fiscalYear },

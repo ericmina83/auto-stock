@@ -4,6 +4,7 @@ import DividendYieldPage from './DividendYieldPage';
 import FundamentalsPage from './FundamentalsPage';
 import HoldingsPage from './HoldingsPage';
 import Layout from './Layout';
+import TagsPage from './TagsPage';
 import './App.css';
 
 function App() {
@@ -14,6 +15,7 @@ function App() {
         <Route path="dividend-yield" element={<DividendYieldPage />} />
         <Route path="fundamentals" element={<FundamentalsPage />} />
         <Route path="holdings" element={<HoldingsPage />} />
+        <Route path="tags" element={<TagsPage />} />
       </Route>
     </Routes>
   );

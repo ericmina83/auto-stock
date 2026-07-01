@@ -9,7 +9,17 @@ export class HighDividendYieldStrategy implements ScreenStrategy {
 
   constructor(private readonly config: ConfigService) {}
 
-  run(metrics: StockMetric[]): ScreenHitCandidate[] {
+  readonly metricLabel = '殖利率 (%)';
+
+  get label(): string {
+    const threshold = this.config.get<number>(
+      'HIGH_DIVIDEND_YIELD_THRESHOLD',
+      5,
+    );
+    return `現金殖利率 > ${threshold}%`;
+  }
+
+  async run(metrics: StockMetric[]): Promise<ScreenHitCandidate[]> {
     const threshold = this.config.get<number>(
       'HIGH_DIVIDEND_YIELD_THRESHOLD',
       5,

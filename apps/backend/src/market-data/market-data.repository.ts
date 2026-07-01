@@ -55,4 +55,30 @@ export class MarketDataRepository {
       orderBy: { date: 'desc' },
     });
   }
+
+  /** Close-price history over the trailing `days` calendar days, per stock, oldest first. */
+  async findRecentCloseSeries(
+    days: number,
+  ): Promise<Map<string, { date: string; closePrice: number }[]>> {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - days);
+
+    const rows = await this.prisma.stockDailyMetric.findMany({
+      where: { date: { gte: cutoff }, closePrice: { not: null } },
+      orderBy: { date: 'asc' },
+      select: { market: true, code: true, date: true, closePrice: true },
+    });
+
+    const byStock = new Map<string, { date: string; closePrice: number }[]>();
+    for (const row of rows) {
+      const key = `${row.market}-${row.code}`;
+      const list = byStock.get(key) ?? [];
+      list.push({
+        date: row.date.toISOString().slice(0, 10),
+        closePrice: Number(row.closePrice),
+      });
+      byStock.set(key, list);
+    }
+    return byStock;
+  }
 }

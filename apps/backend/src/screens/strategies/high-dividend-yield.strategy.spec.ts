@@ -10,6 +10,7 @@ function metric(overrides: Partial<StockMetric>): StockMetric {
     name: 'test',
     closePrice: 100,
     dividendYield: null,
+    dividendPerShare: null,
     peRatio: null,
     pbRatio: null,
     ...overrides,
@@ -20,30 +21,30 @@ describe('HighDividendYieldStrategy', () => {
   const config = { get: () => 5 } as unknown as ConfigService;
   const strategy = new HighDividendYieldStrategy(config);
 
-  it('includes stocks exactly at the threshold', () => {
-    const hits = strategy.run([metric({ dividendYield: 5 })]);
+  it('includes stocks exactly at the threshold', async () => {
+    const hits = await strategy.run([metric({ dividendYield: 5 })]);
     expect(hits).toHaveLength(1);
   });
 
-  it('excludes stocks below the threshold', () => {
-    const hits = strategy.run([metric({ dividendYield: 4.99 })]);
+  it('excludes stocks below the threshold', async () => {
+    const hits = await strategy.run([metric({ dividendYield: 4.99 })]);
     expect(hits).toHaveLength(0);
   });
 
-  it('excludes stocks with a null dividend yield', () => {
-    const hits = strategy.run([metric({ dividendYield: null })]);
+  it('excludes stocks with a null dividend yield', async () => {
+    const hits = await strategy.run([metric({ dividendYield: null })]);
     expect(hits).toHaveLength(0);
   });
 
-  it('excludes TPEx stocks even above the threshold', () => {
-    const hits = strategy.run([
+  it('excludes TPEx stocks even above the threshold', async () => {
+    const hits = await strategy.run([
       metric({ market: Market.TPEX, dividendYield: 20 }),
     ]);
     expect(hits).toHaveLength(0);
   });
 
-  it('maps matching stocks into screen hit candidates', () => {
-    const hits = strategy.run([
+  it('maps matching stocks into screen hit candidates', async () => {
+    const hits = await strategy.run([
       metric({ code: '1101', name: '台泥', dividendYield: 6.2 }),
     ]);
     expect(hits[0]).toMatchObject({

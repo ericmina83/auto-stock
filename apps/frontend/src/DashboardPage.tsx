@@ -1,7 +1,13 @@
+import RecommendationsPanel from './RecommendationsPanel';
 import StatsBar from './StatsBar';
 
 function DashboardPage() {
-  return <StatsBar />;
+  return (
+    <>
+      <StatsBar />
+      <RecommendationsPanel />
+    </>
+  );
 }
 
 export default DashboardPage;
