@@ -47,6 +47,41 @@ model DividendEvent {
   @@index([market, code, fiscalYear])
 }
 
+/** Cached daily OHLCV bar for a stock, so support analysis doesn't refetch the
+ * whole public price history on every run. Volume is stored in raw shares. */
+model StockDailyBar {
+  id        Int      @id @default(autoincrement())
+  date      DateTime @db.Date
+  market    Market
+  code      String
+  open      Decimal  @db.Decimal(12, 4)
+  high      Decimal  @db.Decimal(12, 4)
+  low       Decimal  @db.Decimal(12, 4)
+  close     Decimal  @db.Decimal(12, 4)
+  volume    BigInt
+  createdAt DateTime @default(now())
+
+  @@unique([date, market, code])
+  @@index([market, code, date])
+}
+
+/** A quality stock found sitting on technical support on a given day. */
+model SupportHit {
+  id           Int      @id @default(autoincrement())
+  date         DateTime @db.Date
+  market       Market
+  code         String
+  name         String
+  currentPrice Decimal  @db.Decimal(12, 4)
+  supportPrice Decimal  @db.Decimal(12, 4)
+  strength     Int
+  distancePct  Decimal  @db.Decimal(8, 2)
+  createdAt    DateTime @default(now())
+
+  @@unique([date, market, code])
+  @@index([date])
+}
+
 model ScreenHit {
   id          Int      @id @default(autoincrement())
   date        DateTime @db.Date

@@ -7,16 +7,21 @@ import { ScreensController } from './screens.controller';
 import { ScreensRepository } from './screens.repository';
 import { ScreensService } from './screens.service';
 import { DividendQualityStrategy } from './strategies/dividend-quality.strategy';
+import { SupportController } from './support.controller';
+import { SupportHitRepository } from './support-hit.repository';
+import { SupportService } from './support.service';
 import { HighDividendYieldStrategy } from './strategies/high-dividend-yield.strategy';
 import { LowPeRatioStrategy } from './strategies/low-pe-ratio.strategy';
 import { PriceMomentumStrategy } from './strategies/price-momentum.strategy';
 
 @Module({
   imports: [MarketDataModule, DividendsModule, NotificationsModule],
-  controllers: [ScreensController],
+  controllers: [ScreensController, SupportController],
   providers: [
     ScreensService,
     ScreensRepository,
+    SupportService,
+    SupportHitRepository,
     HighDividendYieldStrategy,
     LowPeRatioStrategy,
     DividendQualityStrategy,
@@ -37,6 +42,6 @@ import { PriceMomentumStrategy } from './strategies/price-momentum.strategy';
       ],
     },
   ],
-  exports: [ScreensService],
+  exports: [ScreensService, SupportService],
 })
 export class ScreensModule {}

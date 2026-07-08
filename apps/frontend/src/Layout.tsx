@@ -4,6 +4,7 @@ const navItems = [
   { to: '/', label: 'Dashboard' },
   { to: '/dividend-yield', label: '殖利率排名' },
   { to: '/fundamentals', label: '查詢基本面' },
+  { to: '/support', label: '支撐選股' },
   { to: '/holdings', label: '庫存管理' },
   { to: '/tags', label: '個股標籤' },
 ];

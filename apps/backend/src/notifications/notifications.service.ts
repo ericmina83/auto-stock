@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ScreenHitCandidate } from '@auto-stock/shared';
+import { ScreenHitCandidate, SupportAnalysis } from '@auto-stock/shared';
 import { EmailClient } from './email.client';
 import { LineClient } from './line.client';
 
@@ -22,8 +22,31 @@ export class NotificationsService {
       .map((hit) => `${hit.code} ${hit.name}: ${hit.metricValue}`)
       .join('\n');
     const subject = `[auto-stock] ${screenKey}: ${hits.length} 個標的`;
-    const message = `${subject}\n${lines}`;
+    await this.dispatch(subject, `${subject}\n${lines}`);
+  }
 
+  /** Alerts on quality stocks currently sitting on technical support. */
+  async notifySupport(analyses: SupportAnalysis[]): Promise<void> {
+    if (analyses.length === 0) {
+      this.logger.log('No stocks at support, skipping notifications');
+      return;
+    }
+
+    const lines = analyses
+      .map((a) => {
+        const support = a.nearestSupport;
+        const detail = support
+          ? `支撐 ${support.price} (強度 ${support.strength}, 距 ${support.distancePct}%)`
+          : '';
+        return `${a.code} ${a.name}: 現價 ${a.currentPrice} ${detail}`.trim();
+      })
+      .join('\n');
+    const subject = `[auto-stock] 優質股觸及支撐: ${analyses.length} 個標的`;
+    await this.dispatch(subject, `${subject}\n${lines}`);
+  }
+
+  /** Fans a message out to every channel, logging (not throwing on) per-channel failures. */
+  private async dispatch(subject: string, message: string): Promise<void> {
     const results = await Promise.allSettled([
       this.lineClient.push(message),
       this.emailClient.send(subject, message),

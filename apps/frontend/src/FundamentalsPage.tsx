@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import MarketBadge from './MarketBadge';
+import SupportDetailPanel from './SupportDetailPanel';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
@@ -45,6 +46,7 @@ function FundamentalsPage() {
   };
 
   return (
+    <>
     <section className="card">
       <div className="card-header">
         <h2>查詢基本面</h2>
@@ -103,6 +105,9 @@ function FundamentalsPage() {
         </div>
       )}
     </section>
+
+    {data && <SupportDetailPanel market={data.market} code={data.code} />}
+    </>
   );
 }
 
