@@ -133,7 +133,8 @@ function clusterLevels(
   for (const level of sorted) {
     const last = clusters[clusters.length - 1];
     const withinTolerance =
-      last && Math.abs(level.price - last.price) / last.price <= tolerancePct / 100;
+      last &&
+      Math.abs(level.price - last.price) / last.price <= tolerancePct / 100;
     if (withinTolerance) {
       last.weightSum += level.weight;
       last.weightedPrice += level.price * level.weight;

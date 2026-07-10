@@ -46,9 +46,7 @@ describe('isQualityFundamental', () => {
   });
 
   it('rejects shrinking revenue even with a high dividend yield (yield-trap guard)', () => {
-    expect(
-      isQualityFundamental(metric({ dividendYield: 14 }), -3),
-    ).toBe(false);
+    expect(isQualityFundamental(metric({ dividendYield: 14 }), -3)).toBe(false);
   });
 
   it('rejects when revenue growth is unknown', () => {

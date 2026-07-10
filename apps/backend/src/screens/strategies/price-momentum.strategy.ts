@@ -27,9 +27,10 @@ export class PriceMomentumStrategy implements ScreenStrategy {
 
   async run(metrics: StockMetric[]): Promise<ScreenHitCandidate[]> {
     const threshold = this.config.get<number>('PRICE_MOMENTUM_THRESHOLD', 10);
-    const series = await this.marketDataRepository.findRecentCloseSeries(
-      HISTORY_WINDOW_DAYS,
-    );
+    const series =
+      await this.marketDataRepository.findRecentCloseSeries(
+        HISTORY_WINDOW_DAYS,
+      );
 
     const hits: ScreenHitCandidate[] = [];
     for (const metric of metrics) {

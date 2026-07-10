@@ -2,7 +2,11 @@ import { DailyOhlcv } from '@auto-stock/shared';
 import { analyzeSupport } from './support';
 
 /** Builds a bar; unspecified prices default around `close` and volume to 1000. */
-function bar(date: string, close: number, over: Partial<DailyOhlcv> = {}): DailyOhlcv {
+function bar(
+  date: string,
+  close: number,
+  over: Partial<DailyOhlcv> = {},
+): DailyOhlcv {
   return {
     date,
     open: close,

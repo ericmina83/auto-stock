@@ -6,6 +6,72 @@ Monorepo (pnpm + turbo) with:
 - `apps/frontend` — Vite + React frontend
 - `packages/shared` — shared types/utilities
 
+## Features
+
+### Screens (`/screens`)
+
+Four independent screening strategies, each scored/ranked on its own metric. Run daily
+by `DailyScreenJob` (Mon–Fri 18:00 Asia/Taipei); hits persist per strategy per day.
+
+| key | metric | idea |
+| --- | --- | --- |
+| `high-dividend-yield` | 殖利率 (%) | high dividend yield |
+| `low-pe-ratio` | 本益比 | cheap relative to earnings |
+| `dividend-quality` | 推薦分數 | percentile-ranked composite of payout consistency etc. |
+| `price-momentum` | N 日報酬率 (%) | recent price momentum |
+
+```bash
+POST /screens/:key/run        # run one strategy on demand
+GET  /screens/:key/latest     # latest persisted hits for a strategy
+GET  /screens/:key/history?date=YYYY-MM-DD
+GET  /screens/tags/latest     # per-stock view: every strategy tag currently matched, grouped by stock
+GET  /screens/recommendations # latest hits across all strategies (dashboard feed)
+```
+
+### Support screener (`/support`)
+
+Fundamentals-gated technical support screen — see [below](#support-screener) for the
+full writeup (methodology, tunables, and the 3-month/7% strategy research log).
+
+### Holdings (`/holdings`)
+
+Manual portfolio tracking: record buy lots, sell positions (FIFO), and view current
+positions + realized trade history.
+
+```bash
+POST /holdings          # add a buy lot
+POST /holdings/sell      # sell out of a position
+GET  /holdings           # current open positions
+GET  /holdings/history   # closed/realized trades
+```
+
+### Dividends (`/dividends`)
+
+Fetches dividend events (TWSE/TPEx) and tracks year-to-date dividend collection
+progress. `DailyDividendJob` refreshes this Mon–Fri 18:30 Asia/Taipei.
+
+```bash
+POST /dividends/refresh  # re-fetch and upsert dividend events
+GET  /dividends/progress # this year's dividend collection progress
+```
+
+### Market data (`/market-data`)
+
+```bash
+GET /market-data/:code/latest  # latest cached metric snapshot for a stock
+```
+
+### Frontend pages
+
+Dashboard (recommendations across all screens), Dividend Yield, Fundamentals, Holdings,
+Support (with chart + per-stock detail), and Tags (per-stock tag summary).
+
+### Notifications
+
+`NotificationsService` sends LINE and/or email alerts for scheduled-job results
+(dividend refresh, screen hits, support hits) — see `.env.example` for the optional
+SMTP/LINE config.
+
 ## Prerequisites
 
 - Node.js + pnpm (`packageManager: pnpm@9.15.4`)
@@ -488,6 +554,41 @@ fundamentals looked like *at each historical signal date*, only what they look l
 today. Sample is still modest (91 signals, ~17 stocks). And this hasn't yet been folded
 into the three-tier framework (value-buy when cheap vs. support-swing when not) proposed
 earlier, nor compared against a large-cap universe the way the support signal was.
+
+## TypeScript 7
+
+The repo runs on TypeScript 7 (the native Go-ported compiler). TS 7.0 ships with **no
+compiler API** — that lands in 7.1 — so tools that `require('typescript')`
+programmatically (`ts-node`, `ts-jest`, `typescript-eslint`) can't run on it yet.
+
+`apps/backend/package.json` works around this with the npm alias pattern the TypeScript
+team recommends:
+
+```json
+"typescript": "npm:@typescript/typescript6@^6.0.2",
+"@typescript/native": "npm:typescript@^7.0.2"
+```
+
+This makes `require('typescript')` resolve to the 6.0 compat package (API-compatible,
+used by ts-node/ts-jest/typescript-eslint), while the `tsc` binary on PATH resolves to
+the real TS7 native compiler (used for `npm run typecheck` and the production build).
+`packages/shared` and `apps/frontend` don't use any TS-API-dependent tooling, so they
+run plain TS7 directly.
+
+Two things to know if you touch backend build/lint tooling:
+
+- **`apps/backend`'s `build` script calls `tsc -p tsconfig.build.json` directly, not
+  `nest build`.** `@nestjs/cli`'s one-shot compiler (`lib/compiler/compiler.js`) has a
+  bug where it loads the project's TypeScript via `tsBinary` but calls
+  `createProgram.call(ts, ...)` using a *different*, CLI-bundled `typescript` copy —
+  under this alias setup those two diverge, and the mismatched `this` silently produces
+  an emit with 0 output files (no error, exit code 0, no `dist/`). `nest start`/`--watch`
+  (used for local dev) goes through a different code path (`watch-compiler.js`) that
+  doesn't have this bug, so `pnpm --filter @auto-stock/backend dev` is unaffected.
+- **tsconfig now needs an explicit `rootDir`** (`apps/backend/tsconfig.json` sets
+  `"rootDir": "./"`, `tsconfig.build.json` overrides it to `"./src"` for the dist
+  build) — TS 6/7 hard-error with `TS5011` if the common source directory is ambiguous,
+  where TS 5.7 used to infer it silently.
 
 ## Other commands
 

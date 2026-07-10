@@ -17,6 +17,6 @@
     "lint": "echo \"no lint configured\""
   },
   "devDependencies": {
-    "typescript": "^5.7.3"
+    "typescript": "^7.0.2"
   }
 }

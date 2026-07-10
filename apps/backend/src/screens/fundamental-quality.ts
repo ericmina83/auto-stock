@@ -52,7 +52,10 @@ export function isQualityFundamental(
   if (pbRatio === null || pbRatio <= 0 || pbRatio > opts.maxPbRatio) {
     return false;
   }
-  if (revenueGrowthPct === null || revenueGrowthPct < opts.minRevenueGrowthPct) {
+  if (
+    revenueGrowthPct === null ||
+    revenueGrowthPct < opts.minRevenueGrowthPct
+  ) {
     return false;
   }
   return true;

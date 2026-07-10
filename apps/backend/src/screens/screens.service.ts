@@ -1,5 +1,9 @@
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { Market, ScreenHitCandidate, StockTagSummary } from '@auto-stock/shared';
+import {
+  Market,
+  ScreenHitCandidate,
+  StockTagSummary,
+} from '@auto-stock/shared';
 import { MarketDataRepository } from '../market-data/market-data.repository';
 import { MarketDataService } from '../market-data/market-data.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -84,7 +88,7 @@ export class ScreensService {
 
       for (const hit of hits) {
         const mapKey = `${hit.market}-${hit.code}`;
-        const entry = stocks.get(mapKey) ?? {
+        const entry: StockTagSummary = stocks.get(mapKey) ?? {
           market: hit.market as unknown as Market,
           code: hit.code,
           name: hit.name,

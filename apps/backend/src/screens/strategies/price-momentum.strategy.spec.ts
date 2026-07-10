@@ -65,6 +65,9 @@ describe('PriceMomentumStrategy', () => {
     const strategy = buildStrategy(series(uptrend));
     const hits = await strategy.run([metric({})]);
     expect(hits).toHaveLength(1);
-    expect(hits[0]).toMatchObject({ screenKey: 'price-momentum', code: '1101' });
+    expect(hits[0]).toMatchObject({
+      screenKey: 'price-momentum',
+      code: '1101',
+    });
   });
 });

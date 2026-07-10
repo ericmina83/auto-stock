@@ -14,10 +14,7 @@ export class SupportController {
 
   /** Quality stocks currently sitting on support. e.g. GET /support?months=8&limit=30 */
   @Get()
-  atSupport(
-    @Query('months') months?: string,
-    @Query('limit') limit?: string,
-  ) {
+  atSupport(@Query('months') months?: string, @Query('limit') limit?: string) {
     return this.supportService.findStocksAtSupport(
       months ? Number(months) : undefined,
       limit ? Number(limit) : undefined,

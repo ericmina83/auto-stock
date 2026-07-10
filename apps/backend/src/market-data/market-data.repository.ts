@@ -13,7 +13,7 @@ export class MarketDataRepository {
           where: {
             date_market_code: {
               date: new Date(metric.date),
-              market: metric.market as Market,
+              market: metric.market,
               code: metric.code,
             },
           },

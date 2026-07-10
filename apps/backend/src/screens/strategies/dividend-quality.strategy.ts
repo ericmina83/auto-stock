@@ -88,7 +88,8 @@ export class DividendQualityStrategy implements ScreenStrategy {
       .filter((v): v is number => v !== null && v > 0)
       .map((pe) => 1 / pe);
 
-    const yearlyTotalsByStock = await this.dividendsRepository.findYearlyTotals();
+    const yearlyTotalsByStock =
+      await this.dividendsRepository.findYearlyTotals();
 
     const hits: ScreenHitCandidate[] = [];
     for (const metric of twseMetrics) {
