@@ -17,6 +17,7 @@
     "start:prod": "node dist/main",
     "backtest:support": "node -r ts-node/register/transpile-only scripts/backtest-support.ts",
     "backtest:pe-percentile": "node -r ts-node/register/transpile-only scripts/backtest-pe-percentile.ts",
+    "backfill:fundamentals": "node -r ts-node/register/transpile-only scripts/backfill-fundamentals-history.ts",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "typecheck": "tsc --noEmit",
     "test": "jest",
@@ -75,6 +76,10 @@
       "ts"
     ],
     "rootDir": "src",
+    "roots": [
+      "<rootDir>",
+      "<rootDir>/../scripts"
+    ],
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
       "^.+\\.(t|j)s$": "ts-jest"

@@ -65,6 +65,63 @@ model StockDailyBar {
   @@index([market, code, date])
 }
 
+/** Backfilled monthly revenue history from FinMind (TWSE/TPEx's own open data only
+ * serves the latest month) — the point-in-time archive that lets a backtest's
+ * fundamentals gate reflect what was actually disclosed as of each historical date,
+ * instead of today's snapshot applied uniformly across the whole window. `date` is
+ * the first of the revenue month (YYYY-MM-01). yoy/cumulativeYoy are computed by us
+ * from the raw revenue series (FinMind doesn't provide them pre-computed, unlike
+ * TWSE/TPEx's own latest-period feed). */
+model RevenueHistory {
+  id                     Int      @id @default(autoincrement())
+  date                   DateTime @db.Date
+  market                 Market
+  code                   String
+  monthlyRevenue         Decimal  @db.Decimal(18, 0)
+  yoyGrowthPct           Decimal? @db.Decimal(10, 2)
+  cumulativeYoyGrowthPct Decimal? @db.Decimal(10, 2)
+  createdAt              DateTime @default(now())
+
+  @@unique([date, market, code])
+  @@index([market, code, date])
+}
+
+/** Backfilled quarterly profitability history from FinMind, mirroring
+ * ProfitabilityService's derived ratios (same formulas as `deriveRatios` in
+ * profitability.service.ts) so a backtest's quality gate can be evaluated as of each
+ * historical quarter instead of only today's latest one. `date` is the quarter-end
+ * date FinMind reports the statement under. */
+model ProfitabilityHistory {
+  id                   Int      @id @default(autoincrement())
+  date                 DateTime @db.Date
+  market               Market
+  code                 String
+  operatingMarginPct   Decimal? @db.Decimal(10, 2)
+  netMarginPct         Decimal? @db.Decimal(10, 2)
+  nonOperatingSharePct Decimal? @db.Decimal(10, 2)
+  createdAt            DateTime @default(now())
+
+  @@unique([date, market, code])
+  @@index([market, code, date])
+}
+
+/** Cached daily PE/PB/dividend-yield valuation for a stock, so the PE-percentile
+ * signal doesn't refetch the whole public valuation history on every run. Genuinely
+ * historical (TWSE/TPEx's own calculation as of each date), not a reconstruction. */
+model StockDailyValuation {
+  id            Int      @id @default(autoincrement())
+  date          DateTime @db.Date
+  market        Market
+  code          String
+  peRatio       Decimal? @db.Decimal(12, 4)
+  pbRatio       Decimal? @db.Decimal(12, 4)
+  dividendYield Decimal? @db.Decimal(12, 4)
+  createdAt     DateTime @default(now())
+
+  @@unique([date, market, code])
+  @@index([market, code, date])
+}
+
 /** A quality stock found sitting on technical support on a given day. */
 model SupportHit {
   id           Int      @id @default(autoincrement())

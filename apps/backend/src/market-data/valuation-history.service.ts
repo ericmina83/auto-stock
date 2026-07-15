@@ -2,6 +2,7 @@ import { HttpService } from '@nestjs/axios';
 import { Injectable, Logger } from '@nestjs/common';
 import { Market } from '@auto-stock/shared';
 import { firstValueFrom } from 'rxjs';
+import { ValuationHistoryRepository } from './valuation-history.repository';
 import {
   TpexPeHistoryResponse,
   TwseBwibbuHistoryResponse,
@@ -10,6 +11,22 @@ import {
 const TWSE_BWIBBU_URL = 'https://www.twse.com.tw/exchangeReport/BWIBBU';
 const TPEX_PE_QRY_URL =
   'https://www.tpex.org.tw/www/zh-tw/afterTrading/peQryStock';
+
+// TWSE silently rate-limits rapid sequential requests (observed: blocks after ~25
+// stocks' worth of back-to-back month fetches with no delay between them). This
+// paces month-level requests *within* a single stock's history fetch — a full
+// fetchHistory() call for an uncached stock can issue dozens of these in a row, so
+// per-stock delay alone (e.g. a caller's own REQUEST_DELAY_MS) isn't enough.
+const MONTH_FETCH_DELAY_MS = 300;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** "YYYY-MM" key for a date, used to reason about which months are cached. */
+function monthKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
 
 /** One day's trailing PE / PB / dividend yield for a stock, as TWSE/TPEx calculated it
  * at the time — not reconstructed by us, so it reflects whatever EPS/book value was
@@ -50,7 +67,10 @@ function rocSlashDateToIso(date: string): string | null {
 export class ValuationHistoryService {
   private readonly logger = new Logger(ValuationHistoryService.name);
 
-  constructor(private readonly http: HttpService) {}
+  constructor(
+    private readonly http: HttpService,
+    private readonly repository: ValuationHistoryRepository,
+  ) {}
 
   /** First-of-month dates for the last `months` months, oldest first. */
   private monthFirsts(months: number): Date[] {
@@ -123,29 +143,51 @@ export class ValuationHistoryService {
    * reconstruction. This is what makes a genuinely point-in-time valuation-based
    * signal (e.g. "PE is in the bottom 20% of its own 2-year range") possible, unlike
    * the current-snapshot-only feeds used for the live quality gate.
+   *
+   * Served from the StockDailyValuation cache where possible: only months missing
+   * from the cache — plus the current month, which is still forming — are refetched
+   * from the public endpoint, one month per request, paced by `MONTH_FETCH_DELAY_MS`
+   * to avoid TWSE's rate limiting (see that constant's comment). Same caching shape
+   * as PriceHistoryService/StockDailyBar.
    */
   async fetchHistory(
     market: Market,
     code: string,
     months = 24,
   ): Promise<DailyValuation[]> {
+    const monthFirsts = this.monthFirsts(months);
+    const fromDate = monthFirsts[0];
+    const cached = await this.repository.findRange(market, code, fromDate);
+    const cachedMonths = new Set(cached.map((v) => v.date.slice(0, 7)));
+    const currentMonth = monthKey(monthFirsts[monthFirsts.length - 1]);
+
     const fetchMonth =
       market === Market.TWSE
         ? (m: Date) => this.fetchTwseMonth(code, m)
         : (m: Date) => this.fetchTpexMonth(code, m);
 
-    const values: DailyValuation[] = [];
-    for (const month of this.monthFirsts(months)) {
+    // refetch any month we don't have, and always the current (incomplete) one.
+    const monthsToFetch = monthFirsts.filter((m) => {
+      const key = monthKey(m);
+      return key === currentMonth || !cachedMonths.has(key);
+    });
+
+    const fetched: DailyValuation[] = [];
+    for (const [index, month] of monthsToFetch.entries()) {
+      if (index > 0) await sleep(MONTH_FETCH_DELAY_MS);
       try {
-        values.push(...(await fetchMonth(month)));
+        fetched.push(...(await fetchMonth(month)));
       } catch (error) {
         this.logger.warn(
-          `Valuation history fetch failed for ${market} ${code} @ ${month.toISOString().slice(0, 7)}: ${(error as Error).message}`,
+          `Valuation history fetch failed for ${market} ${code} @ ${monthKey(month)}: ${(error as Error).message}`,
         );
       }
     }
+    await this.repository.upsertMany(market, code, fetched);
 
-    const byDate = new Map(values.map((v) => [v.date, v]));
+    // merge cache + freshly fetched, de-duplicate by date, sort oldest first.
+    const byDate = new Map(cached.map((v) => [v.date, v]));
+    for (const v of fetched) byDate.set(v.date, v);
     return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
   }
 }

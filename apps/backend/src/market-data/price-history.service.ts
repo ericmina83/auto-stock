@@ -17,6 +17,17 @@ const TWSE_STOCK_DAY_URL = 'https://www.twse.com.tw/exchangeReport/STOCK_DAY';
 const TPEX_TRADING_STOCK_URL =
   'https://www.tpex.org.tw/www/zh-tw/afterTrading/tradingStock';
 
+// TWSE silently rate-limits rapid sequential requests (observed: blocks after ~25
+// stocks' worth of back-to-back month fetches with no delay between them). This
+// paces month-level requests *within* a single stock's history fetch — a full
+// fetchHistory() call for an uncached stock can issue dozens of these in a row, so
+// per-stock delay alone (e.g. a caller's own REQUEST_DELAY_MS) isn't enough.
+const MONTH_FETCH_DELAY_MS = 300;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 /** Strips thousands separators and parses, returning NaN for blanks/placeholders. */
 function parseNumber(value: string | undefined): number {
   if (!value) return NaN;
@@ -112,7 +123,10 @@ export class PriceHistoryService {
    * Served from the StockDailyBar cache where possible: only months missing from
    * the cache — plus the current month, which is still forming — are refetched
    * from the public endpoint. Both exchanges serve one month per request, walked
-   * sequentially to stay gentle on them. Newly fetched bars are written back.
+   * sequentially with a delay between requests (`MONTH_FETCH_DELAY_MS`) to stay
+   * gentle on them — sequential alone isn't enough; TWSE rate-limits a burst of
+   * back-to-back requests even without concurrency. Newly fetched bars are written
+   * back.
    */
   async fetchHistory(
     market: Market,
@@ -137,7 +151,8 @@ export class PriceHistoryService {
     });
 
     const fetched: DailyOhlcv[] = [];
-    for (const month of monthsToFetch) {
+    for (const [index, month] of monthsToFetch.entries()) {
+      if (index > 0) await sleep(MONTH_FETCH_DELAY_MS);
       try {
         fetched.push(...(await fetchMonth(month)));
       } catch (error) {

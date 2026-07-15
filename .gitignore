@@ -3,6 +3,10 @@ dist/
 build/
 .turbo/
 *.tsbuildinfo
+# Prisma CLI transpiles prisma.config.ts to JS next to the source as an internal cache
+prisma.config.js
+prisma.config.js.map
+prisma.config.d.ts
 .env
 .env.local
 *.log

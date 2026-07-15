@@ -413,7 +413,7 @@ async function runBacktestForUniverse(
     let bars: DailyOhlcv[];
     try {
       bars = await priceHistory.fetchHistory(
-        stock.market as Market,
+        stock.market,
         stock.code,
         HISTORY_MONTHS,
       );
@@ -490,8 +490,10 @@ async function runBacktestForUniverse(
 }
 
 async function bootstrap(): Promise<void> {
+  // Step 17 fix: 'error'/'warn' surfaces fetch failures instead of silencing them
+  // entirely (see backtest-pe-percentile.ts's bootstrap() for the bug this masked).
   const app = await NestFactory.createApplicationContext(AppModule, {
-    logger: false,
+    logger: ['error', 'warn'],
   });
 
   try {

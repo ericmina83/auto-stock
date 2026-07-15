@@ -11,6 +11,7 @@ export const envSchema = z.object({
   EMAIL_FROM: z.string().optional(),
   EMAIL_TO: z.string().optional(),
   HIGH_DIVIDEND_YIELD_THRESHOLD: z.coerce.number().default(5),
+  FINMIND_API_TOKEN: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
